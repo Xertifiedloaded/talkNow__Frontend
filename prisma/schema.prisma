@@ -1,0 +1,178 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("MONGODB_URI")
+}
+
+model User {
+  id            String   @id @map("_id")
+  name          String
+  email         String   @unique
+  passwordHash  String?  @map("passwordHash")
+  emailVerified Boolean  @default(false)
+  role          String   @default("member")
+  status        String   @default("active")
+  searchText    String   @default("")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  sessions       Session[]
+  passwordResets PasswordReset[]
+  oauthAccounts  OAuthAccount[]
+  posts          Post[]
+  comments       Comment[]
+  reactions      Reaction[]
+  images         Image[]
+  moderationRuns ModerationRun[]
+
+  @@index([role, status])
+  @@index([createdAt])
+}
+
+model Session {
+  tokenHash String   @id @map("_id")
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model PasswordReset {
+  tokenHash String   @id @map("_id")
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model OtpCode {
+  id        String   @id @map("_id")
+  email     String
+  purpose   String   @default("login")
+  codeHash  String
+  attempts  Int      @default(0)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([email, purpose])
+  @@index([expiresAt])
+}
+
+model OAuthAccount {
+  id                String   @id @map("_id")
+  provider          String
+  providerAccountId String
+  userId            String
+  createdAt         DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Post {
+  id         String   @id @map("_id")
+  title      String
+  content    String
+  category   String
+  authorId   String
+  status     String   @default("published")
+  searchText String   @default("")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  author   User        @relation(fields: [authorId], references: [id])
+  comments Comment[]
+  images   PostImage[]
+
+  @@index([status, createdAt])
+  @@index([status, category])
+  @@index([authorId, status])
+}
+
+model Comment {
+  id               String    @id @map("_id")
+  postId           String
+  authorId         String
+  content          String
+  status           String    @default("published")
+  edited           Boolean   @default(false)
+  moderationReason String?
+  moderatedAt      DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  post   Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  author User @relation(fields: [authorId], references: [id])
+
+  @@index([postId, status, createdAt])
+  @@index([status, moderatedAt])
+  @@index([authorId, status])
+}
+
+model Reaction {
+  id         String   @id @map("_id")
+  targetType String
+  targetId   String
+  userId     String
+  kind       String   @default("helpful")
+  createdAt  DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([targetType, targetId, userId])
+  @@index([targetType, targetId])
+}
+
+model Image {
+  id        String   @id @map("_id")
+  ownerId   String
+  mime      String
+  size      Int
+  data      Bytes
+  createdAt DateTime @default(now())
+
+  owner User        @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  posts PostImage[]
+
+  @@index([ownerId])
+}
+
+model PostImage {
+  id       String @id @map("_id")
+  postId   String
+  imageId  String
+  position Int    @default(0)
+
+  post  Post  @relation(fields: [postId], references: [id], onDelete: Cascade)
+  image Image @relation(fields: [imageId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, imageId])
+  @@index([postId, position])
+}
+
+model ModerationRun {
+  id        String   @id @map("_id")
+  adminId   String
+  scanned   Int      @default(0)
+  changed   Int      @default(0)
+  engine    String   @default("rules")
+  details   String   @default("[]")
+  createdAt DateTime @default(now())
+
+  admin User @relation(fields: [adminId], references: [id])
+
+  @@index([createdAt])
+}

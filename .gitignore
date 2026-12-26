@@ -1,52 +1,28 @@
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
 
-# Dependencies
-node_modules/
+# dependencies
+/node_modules
 
-# Angular build output
-dist/
-out-tsc/
-.angular/
+# next.js
+/.next/
+/out/
 
-# Environment files
-.env
-.env.*
-!.env.example
+# production
+/build
 
-# Logs
-logs/
-*.log
+# debug
 npm-debug.log*
 yarn-debug.log*
-pnpm-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
 
-# Testing and coverage
-coverage/
-.nyc_output/
+# env files
+.env*
+!.env.example
 
-# IDEs and editors
-.idea/
-.vscode/*
-!.vscode/extensions.json
-!.vscode/settings.json
-!.vscode/launch.json
-!.vscode/tasks.json
-*.swp
-*.swo
+# vercel
+.vercel
 
-# Operating system
-.DS_Store
-Thumbs.db
-Desktop.ini
-
-# TypeScript
+# typescript
 *.tsbuildinfo
-
-# Temporary files
-tmp/
-temp/
-
-# PWA generated files
-ngsw.json
-ngsw-worker.js
-safety-worker.js
-worker-basic.min.js
+next-env.d.ts
